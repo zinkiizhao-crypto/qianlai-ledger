@@ -72,10 +72,11 @@ router.post('/parse', async (req, res) => {
     fs.writeFileSync(tmpPath, buffer);
     const observations = await runOcr(tmpPath);
 
-    ensureParentingCategories(req.auth.familyId);
-    const categories = db
-      .prepare('SELECT id, name, type, color, group_name FROM categories WHERE family_id = ?')
-      .all(req.auth.familyId);
+    await ensureParentingCategories(req.auth.familyId);
+    const categories = await db.all(
+      'SELECT id, name, type, color, group_name FROM categories WHERE family_id = ?',
+      req.auth.familyId
+    );
 
     const parsed = parseReceiptObservations(observations, categories);
     res.json(parsed);

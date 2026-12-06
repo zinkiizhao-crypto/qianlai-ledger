@@ -47,7 +47,7 @@ function mapRow(r) {
   return {
     id: r.id,
     type: r.type,
-    amountCents: r.amount_cents,
+    amountCents: Number(r.amount_cents),
     note: r.note,
     occurredOn: r.occurred_on,
     isFixed: Boolean(r.is_fixed),
@@ -78,189 +78,234 @@ const BASE_SELECT = `
   JOIN categories c ON c.id = t.category_id
 `;
 
-/**
- * GET /api/transactions
- */
-router.get('/', (req, res) => {
-  const { where, params } = buildFilterQuery(req.auth.familyId, req.query);
-  const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 500);
-  const offset = Math.max(Number(req.query.offset) || 0, 0);
+router.get('/', async (req, res, next) => {
+  try {
+    const { where, params } = buildFilterQuery(req.auth.familyId, req.query);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 500);
+    const offset = Math.max(Number(req.query.offset) || 0, 0);
 
-  const rows = db
-    .prepare(`${BASE_SELECT} WHERE ${where} ORDER BY t.occurred_on DESC, t.created_at DESC LIMIT ? OFFSET ?`)
-    .all(...params, limit, offset);
-
-  const totalRow = db
-    .prepare(
-      `SELECT COUNT(*) AS cnt FROM transactions t JOIN members m ON m.id = t.member_id JOIN categories c ON c.id = t.category_id WHERE ${where}`
-    )
-    .get(...params);
-
-  res.json({
-    items: rows.map(mapRow),
-    total: totalRow.cnt,
-  });
-});
-
-/**
- * GET /api/transactions/export
- * Downloads filtered transactions as UTF-8 BOM CSV for Excel/Numbers.
- */
-router.get('/export', (req, res) => {
-  const { where, params } = buildFilterQuery(req.auth.familyId, req.query);
-  const rows = db
-    .prepare(`${BASE_SELECT} WHERE ${where} ORDER BY t.occurred_on DESC, t.created_at DESC`)
-    .all(...params);
-
-  const escapeCsv = (val) => {
-    const s = String(val ?? '');
-    if (/[",\n\r]/.test(s)) {
-      return `"${s.replace(/"/g, '""')}"`;
-    }
-    return s;
-  };
-
-  const lines = ['日期,类型,分类,金额(元),成员,备注'];
-  for (const r of rows) {
-    lines.push(
-      [
-        r.occurred_on,
-        r.type === 'expense' ? '支出' : '收入',
-        escapeCsv(r.category_name),
-        (r.amount_cents / 100).toFixed(2),
-        escapeCsv(r.member_name),
-        escapeCsv(r.note),
-      ].join(',')
+    const rows = await db.all(
+      `${BASE_SELECT} WHERE ${where} ORDER BY t.occurred_on DESC, t.created_at DESC LIMIT ? OFFSET ?`,
+      ...params,
+      limit,
+      offset
     );
-  }
 
-  const filename = `family-ledger-${req.query.month || 'all'}.csv`;
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-  res.send('\uFEFF' + lines.join('\r\n'));
+    const totalRow = await db.get(
+      `SELECT COUNT(*) AS cnt FROM transactions t JOIN members m ON m.id = t.member_id JOIN categories c ON c.id = t.category_id WHERE ${where}`,
+      ...params
+    );
+
+    res.json({
+      items: rows.map(mapRow),
+      total: Number(totalRow.cnt),
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
-/**
- * POST /api/transactions
- */
-router.post('/', (req, res) => {
-  const type = req.body?.type;
-  const amountCents = Math.round(Number(req.body?.amountCents));
-  const categoryId = String(req.body?.categoryId || '').trim();
-  const memberId = String(req.body?.memberId || req.auth.memberId).trim();
-  const note = String(req.body?.note || '').trim().slice(0, 200);
-  const occurredOn = String(req.body?.occurredOn || '').trim();
-  const isFixed = type === 'expense' && req.body?.isFixed ? 1 : 0;
+router.get('/export', async (req, res, next) => {
+  try {
+    const { where, params } = buildFilterQuery(req.auth.familyId, req.query);
+    const rows = await db.all(
+      `${BASE_SELECT} WHERE ${where} ORDER BY t.occurred_on DESC, t.created_at DESC`,
+      ...params
+    );
 
-  if (!['expense', 'income'].includes(type)) {
-    return res.status(400).json({ error: '无效的收支类型' });
-  }
-  if (!Number.isFinite(amountCents) || amountCents <= 0) {
-    return res.status(400).json({ error: '金额必须大于 0' });
-  }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(occurredOn)) {
-    return res.status(400).json({ error: '日期格式应为 YYYY-MM-DD' });
-  }
+    const escapeCsv = (val) => {
+      const s = String(val ?? '');
+      if (/[",\n\r]/.test(s)) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    };
 
-  const cat = db
-    .prepare('SELECT id FROM categories WHERE id = ? AND family_id = ? AND type = ?')
-    .get(categoryId, req.auth.familyId, type);
-  if (!cat) {
-    return res.status(400).json({ error: '分类不存在或与收支类型不匹配' });
+    const lines = ['日期,类型,分类,金额(元),成员,备注'];
+    for (const r of rows) {
+      lines.push(
+        [
+          r.occurred_on,
+          r.type === 'expense' ? '支出' : '收入',
+          escapeCsv(r.category_name),
+          (Number(r.amount_cents) / 100).toFixed(2),
+          escapeCsv(r.member_name),
+          escapeCsv(r.note),
+        ].join(',')
+      );
+    }
+
+    const filename = `qianlai-ledger-${req.query.month || 'all'}.csv`;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send('\uFEFF' + lines.join('\r\n'));
+  } catch (err) {
+    next(err);
   }
-
-  const member = db
-    .prepare('SELECT id FROM members WHERE id = ? AND family_id = ?')
-    .get(memberId, req.auth.familyId);
-  if (!member) {
-    return res.status(400).json({ error: '成员不存在' });
-  }
-
-  const id = crypto.randomUUID();
-  const now = new Date().toISOString();
-  db.prepare(
-    `INSERT INTO transactions
-      (id, family_id, member_id, category_id, type, amount_cents, note, occurred_on, is_fixed, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, req.auth.familyId, memberId, categoryId, type, amountCents, note, occurredOn, isFixed, now, now);
-
-  const created = db.prepare(`${BASE_SELECT} WHERE t.id = ?`).get(id);
-  res.status(201).json(mapRow(created));
 });
 
-/**
- * PUT /api/transactions/:id
- */
-router.put('/:id', (req, res) => {
-  const existing = db
-    .prepare('SELECT * FROM transactions WHERE id = ? AND family_id = ?')
-    .get(req.params.id, req.auth.familyId);
-  if (!existing) {
-    return res.status(404).json({ error: '账单记录不存在' });
-  }
+router.post('/', async (req, res, next) => {
+  try {
+    const type = req.body?.type;
+    const amountCents = Math.round(Number(req.body?.amountCents));
+    const categoryId = String(req.body?.categoryId || '').trim();
+    const memberId = String(req.body?.memberId || req.auth.memberId).trim();
+    const note = String(req.body?.note || '').trim().slice(0, 200);
+    const occurredOn = String(req.body?.occurredOn || '').trim();
+    const isFixed = type === 'expense' && req.body?.isFixed ? 1 : 0;
 
-  const type = req.body?.type ?? existing.type;
-  const amountCents =
-    req.body?.amountCents !== undefined ? Math.round(Number(req.body.amountCents)) : existing.amount_cents;
-  const categoryId = req.body?.categoryId ?? existing.category_id;
-  const memberId = req.body?.memberId ?? existing.member_id;
-  const note = req.body?.note !== undefined ? String(req.body.note).trim().slice(0, 200) : existing.note;
-  const occurredOn = req.body?.occurredOn ?? existing.occurred_on;
-  const isFixed =
-    type === 'expense'
-      ? req.body?.isFixed !== undefined
-        ? req.body.isFixed
-          ? 1
-          : 0
-        : existing.is_fixed
-      : 0;
+    if (!['expense', 'income'].includes(type)) {
+      return res.status(400).json({ error: '无效的收支类型' });
+    }
+    if (!Number.isFinite(amountCents) || amountCents <= 0) {
+      return res.status(400).json({ error: '金额必须大于 0' });
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(occurredOn)) {
+      return res.status(400).json({ error: '日期格式应为 YYYY-MM-DD' });
+    }
 
-  if (!['expense', 'income'].includes(type)) {
-    return res.status(400).json({ error: '无效的收支类型' });
-  }
-  if (!Number.isFinite(amountCents) || amountCents <= 0) {
-    return res.status(400).json({ error: '金额必须大于 0' });
-  }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(occurredOn)) {
-    return res.status(400).json({ error: '日期格式应为 YYYY-MM-DD' });
-  }
+    const cat = await db.get(
+      'SELECT id FROM categories WHERE id = ? AND family_id = ? AND type = ?',
+      categoryId,
+      req.auth.familyId,
+      type
+    );
+    if (!cat) {
+      return res.status(400).json({ error: '分类不存在或与收支类型不匹配' });
+    }
 
-  const cat = db
-    .prepare('SELECT id FROM categories WHERE id = ? AND family_id = ? AND type = ?')
-    .get(categoryId, req.auth.familyId, type);
-  if (!cat) {
-    return res.status(400).json({ error: '分类不存在或与收支类型不匹配' });
+    const member = await db.get(
+      'SELECT id FROM members WHERE id = ? AND family_id = ?',
+      memberId,
+      req.auth.familyId
+    );
+    if (!member) {
+      return res.status(400).json({ error: '成员不存在' });
+    }
+
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await db.run(
+      `INSERT INTO transactions
+        (id, family_id, member_id, category_id, type, amount_cents, note, occurred_on, is_fixed, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      req.auth.familyId,
+      memberId,
+      categoryId,
+      type,
+      amountCents,
+      note,
+      occurredOn,
+      isFixed,
+      now,
+      now
+    );
+
+    const created = await db.get(`${BASE_SELECT} WHERE t.id = ?`, id);
+    res.status(201).json(mapRow(created));
+  } catch (err) {
+    next(err);
   }
-
-  const member = db
-    .prepare('SELECT id FROM members WHERE id = ? AND family_id = ?')
-    .get(memberId, req.auth.familyId);
-  if (!member) {
-    return res.status(400).json({ error: '成员不存在' });
-  }
-
-  const now = new Date().toISOString();
-  db.prepare(
-    `UPDATE transactions
-     SET member_id = ?, category_id = ?, type = ?, amount_cents = ?, note = ?, occurred_on = ?, is_fixed = ?, updated_at = ?
-     WHERE id = ? AND family_id = ?`
-  ).run(memberId, categoryId, type, amountCents, note, occurredOn, isFixed, now, existing.id, req.auth.familyId);
-
-  const updated = db.prepare(`${BASE_SELECT} WHERE t.id = ?`).get(existing.id);
-  res.json(mapRow(updated));
 });
 
-/**
- * DELETE /api/transactions/:id
- */
-router.delete('/:id', (req, res) => {
-  const result = db
-    .prepare('DELETE FROM transactions WHERE id = ? AND family_id = ?')
-    .run(req.params.id, req.auth.familyId);
-  if (result.changes === 0) {
-    return res.status(404).json({ error: '账单记录不存在' });
+router.put('/:id', async (req, res, next) => {
+  try {
+    const existing = await db.get(
+      'SELECT * FROM transactions WHERE id = ? AND family_id = ?',
+      req.params.id,
+      req.auth.familyId
+    );
+    if (!existing) {
+      return res.status(404).json({ error: '账单记录不存在' });
+    }
+
+    const type = req.body?.type ?? existing.type;
+    const amountCents =
+      req.body?.amountCents !== undefined
+        ? Math.round(Number(req.body.amountCents))
+        : Number(existing.amount_cents);
+    const categoryId = req.body?.categoryId ?? existing.category_id;
+    const memberId = req.body?.memberId ?? existing.member_id;
+    const note =
+      req.body?.note !== undefined ? String(req.body.note).trim().slice(0, 200) : existing.note;
+    const occurredOn = req.body?.occurredOn ?? existing.occurred_on;
+    const isFixed =
+      type === 'expense'
+        ? req.body?.isFixed !== undefined
+          ? req.body.isFixed
+            ? 1
+            : 0
+          : Number(existing.is_fixed)
+        : 0;
+
+    if (!['expense', 'income'].includes(type)) {
+      return res.status(400).json({ error: '无效的收支类型' });
+    }
+    if (!Number.isFinite(amountCents) || amountCents <= 0) {
+      return res.status(400).json({ error: '金额必须大于 0' });
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(occurredOn)) {
+      return res.status(400).json({ error: '日期格式应为 YYYY-MM-DD' });
+    }
+
+    const cat = await db.get(
+      'SELECT id FROM categories WHERE id = ? AND family_id = ? AND type = ?',
+      categoryId,
+      req.auth.familyId,
+      type
+    );
+    if (!cat) {
+      return res.status(400).json({ error: '分类不存在或与收支类型不匹配' });
+    }
+
+    const member = await db.get(
+      'SELECT id FROM members WHERE id = ? AND family_id = ?',
+      memberId,
+      req.auth.familyId
+    );
+    if (!member) {
+      return res.status(400).json({ error: '成员不存在' });
+    }
+
+    const now = new Date().toISOString();
+    await db.run(
+      `UPDATE transactions
+       SET member_id = ?, category_id = ?, type = ?, amount_cents = ?, note = ?, occurred_on = ?, is_fixed = ?, updated_at = ?
+       WHERE id = ? AND family_id = ?`,
+      memberId,
+      categoryId,
+      type,
+      amountCents,
+      note,
+      occurredOn,
+      isFixed,
+      now,
+      existing.id,
+      req.auth.familyId
+    );
+
+    const updated = await db.get(`${BASE_SELECT} WHERE t.id = ?`, existing.id);
+    res.json(mapRow(updated));
+  } catch (err) {
+    next(err);
   }
-  res.json({ ok: true });
+});
+
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const result = await db.run(
+      'DELETE FROM transactions WHERE id = ? AND family_id = ?',
+      req.params.id,
+      req.auth.familyId
+    );
+    if (result.changes === 0) {
+      return res.status(404).json({ error: '账单记录不存在' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
 });
 
 export default router;

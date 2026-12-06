@@ -10,12 +10,12 @@ import budgetRoutes from './routes/budgets.js';
 import analyticsRoutes from './routes/analytics.js';
 import recurringRoutes from './routes/recurring.js';
 import ocrRoutes from './routes/ocr.js';
-import { ensureDemoFamily } from './db.js';
+import { initDb } from './db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3001;
 
-ensureDemoFamily();
+await initDb();
 
 const app = express();
 app.use(cors());
