@@ -1,0 +1,34 @@
+<view class="container">
+  <view class="card">
+    <view class="tabs">
+      <view class="tab {{type === 'expense' ? 'tab-act' : ''}}" bindtap="setType" data-type="expense">支出分类</view>
+      <view class="tab {{type === 'income' ? 'tab-act' : ''}}" bindtap="setType" data-type="income">收入分类</view>
+    </view>
+
+    <view class="wrap">
+      <block wx:for="{{list}}" wx:key="id">
+        <view class="chip">
+          <view class="dot" style="background-color: {{item.color}};"></view>
+          <text>{{item.name}}</text>
+          <text wx:if="{{item.groupName === 'parenting'}}" class="tag-pink">育儿</text>
+          <text wx:if="{{item.groupName === 'renovation'}}" class="tag-amber">装修</text>
+          <text wx:if="{{!item.isDefault}}" class="del" bindtap="delCat" data-id="{{item.id}}">×</text>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <view class="card">
+    <view style="font-size: 26rpx; font-weight: 700; margin-bottom: 16rpx;">新增自定义分类</view>
+    <input class="input" placeholder="输入分类名称（如：宠物、保险）" value="{{name}}" bindinput="onName" />
+
+    <view wx:if="{{type === 'expense'}}" class="row-center" style="gap: 12rpx; margin-bottom: 20rpx;">
+      <text style="font-size: 22rpx; color: #64748b;">归属板块：</text>
+      <text class="pill {{groupName === 'general' ? 'pill-active' : ''}}" bindtap="setGroup" data-g="general">日常/固定</text>
+      <text class="pill {{groupName === 'parenting' ? 'pill-active' : ''}}" bindtap="setGroup" data-g="parenting">育儿</text>
+      <text class="pill {{groupName === 'renovation' ? 'pill-active' : ''}}" bindtap="setGroup" data-g="renovation">装修</text>
+    </view>
+
+    <button class="btn-primary" bindtap="addCat">添加分类</button>
+  </view>
+</view>

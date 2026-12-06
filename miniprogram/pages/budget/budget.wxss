@@ -1,0 +1,32 @@
+.b-input {
+  background-color: #f8fafc;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.cat-row {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.cat-row:last-child { border-bottom: none; }
+
+.dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 999rpx;
+  margin-right: 12rpx;
+}
+
+.c-input {
+  width: 180rpx;
+  text-align: right;
+  background-color: #f8fafc;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 12rpx;
+  padding: 10rpx 16rpx;
+  font-size: 24rpx;
+}

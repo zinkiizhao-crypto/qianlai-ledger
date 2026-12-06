@@ -1,0 +1,99 @@
+.auth-wrap {
+  padding: 48rpx 32rpx;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin-bottom: 40rpx;
+}
+
+.brand-logo {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 24rpx;
+  background-color: #0f172a;
+  color: #ffffff;
+  font-size: 40rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-title {
+  font-size: 38rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.brand-sub {
+  font-size: 24rpx;
+  color: #94a3b8;
+  margin-top: 2rpx;
+}
+
+.tabs {
+  display: flex;
+  background-color: #f1f5f9;
+  padding: 6rpx;
+  border-radius: 20rpx;
+  margin-bottom: 32rpx;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  font-size: 24rpx;
+  color: #64748b;
+  border-radius: 16rpx;
+}
+
+.tab-active {
+  background-color: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  box-shadow: 0 2rpx 6rpx rgba(15, 23, 42, 0.06);
+}
+
+.field {
+  margin-bottom: 24rpx;
+}
+
+.label {
+  font-size: 24rpx;
+  color: #475569;
+  font-weight: 500;
+  margin-bottom: 10rpx;
+}
+
+.input {
+  background-color: #f8fafc;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 18rpx;
+  padding: 20rpx 24rpx;
+  font-size: 28rpx;
+  color: #0f172a;
+}
+
+.mono {
+  text-transform: uppercase;
+  letter-spacing: 2rpx;
+}
+
+.error-box {
+  background-color: #fff1f2;
+  border: 1rpx solid #fecdd3;
+  color: #be123c;
+  font-size: 24rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.submit-btn {
+  margin-top: 12rpx;
+  width: 100%;
+}

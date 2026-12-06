@@ -1,0 +1,151 @@
+.caption {
+  font-size: 22rpx;
+  color: #4f46e5;
+  font-weight: 600;
+}
+
+.total-amt {
+  font-size: 42rpx;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 6rpx;
+}
+
+.sub-info {
+  font-size: 22rpx;
+  color: #64748b;
+  margin-top: 4rpx;
+}
+
+.actions-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.btn-indigo {
+  background-color: #4f46e5;
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 16rpx 24rpx;
+  border-radius: 18rpx;
+}
+
+.form-title {
+  font-size: 26rpx;
+  font-weight: 700;
+  margin-bottom: 18rpx;
+}
+
+.f-input {
+  background-color: #f8fafc;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 16rpx;
+  padding: 18rpx 20rpx;
+  font-size: 26rpx;
+  margin-bottom: 16rpx;
+}
+
+.f-row {
+  display: flex;
+  gap: 16rpx;
+}
+
+.f-half {
+  flex: 1;
+}
+
+.switch-row {
+  margin-bottom: 20rpx;
+}
+
+.empty {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 24rpx;
+  padding: 48rpx 24rpx;
+}
+
+.bill-paid {
+  border-color: #bbf7d0;
+  background-color: #f0fdf4;
+}
+
+.cat-dot {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 18rpx;
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16rpx;
+}
+
+.bill-name {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bill-meta {
+  font-size: 22rpx;
+  color: #94a3b8;
+}
+
+.status-pill {
+  font-size: 20rpx;
+  font-weight: 600;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.pill-done {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.pill-wait {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.del-btn {
+  font-size: 22rpx;
+  color: #94a3b8;
+  margin-left: 16rpx;
+}
+
+.bill-foot {
+  margin-top: 20rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid #f1f5f9;
+}
+
+.bill-amt {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.var-input {
+  width: 160rpx;
+  background-color: #f8fafc;
+  border: 1rpx solid #cbd5e1;
+  border-radius: 12rpx;
+  padding: 8rpx 14rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.pay-btn {
+  background-color: #0f172a;
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 14rpx 24rpx;
+  border-radius: 14rpx;
+}

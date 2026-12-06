@@ -1,0 +1,162 @@
+<view class="container">
+  <!-- Mode Switcher (Manual vs Screenshot OCR) -->
+  <view wx:if="{{!editingId}}" class="seg-tabs">
+    <view class="seg-item {{pageMode === 'manual' ? 'seg-active' : ''}}" bindtap="setPageMode" data-mode="manual">
+      手动记一笔
+    </view>
+    <view class="seg-item {{pageMode === 'ocr' ? 'seg-active' : ''}}" bindtap="setPageMode" data-mode="ocr">
+      截图识别记账
+    </view>
+  </view>
+
+  <!-- MANUAL MODE -->
+  <block wx:if="{{pageMode === 'manual'}}">
+    <view class="card">
+      <view class="type-row">
+        <view class="type-btn {{type === 'expense' ? 'type-exp' : ''}}" bindtap="setType" data-type="expense">支出</view>
+        <view class="type-btn {{type === 'income' ? 'type-inc' : ''}}" bindtap="setType" data-type="income">收入</view>
+      </view>
+
+      <view class="amt-box">
+        <text class="amt-sym {{type === 'expense' ? 'text-expense' : 'text-income'}}">¥</text>
+        <input class="amt-input tabular" type="digit" placeholder="0.00" value="{{amount}}" bindinput="onInput" data-key="amount" />
+      </view>
+
+      <view wx:if="{{!editingId}}" class="quick-amts">
+        <block wx:for="{{quickAmounts}}" wx:key="*this">
+          <text class="q-chip tabular" bindtap="pickAmount" data-val="{{item}}">¥{{item}}</text>
+        </block>
+      </view>
+    </view>
+
+    <!-- Category Groups -->
+    <view class="card">
+      <view class="sec-lbl">选择分类</view>
+      <block wx:if="{{type === 'expense'}}">
+        <view class="cat-wrap">
+          <block wx:for="{{generalCats}}" wx:key="id">
+            <text
+              class="cat-chip {{categoryId === item.id ? 'cat-active' : ''}}"
+              bindtap="pickCat"
+              data-id="{{item.id}}"
+            >{{item.name}}</text>
+          </block>
+        </view>
+
+        <view wx:if="{{parentingCats.length > 0}}" class="group-box box-pink">
+          <view class="group-title text-pink">育儿专属支出</view>
+          <view class="cat-wrap">
+            <block wx:for="{{parentingCats}}" wx:key="id">
+              <text
+                class="cat-chip {{categoryId === item.id ? 'cat-active-pink' : ''}}"
+                bindtap="pickCat"
+                data-id="{{item.id}}"
+              >{{item.name}}</text>
+            </block>
+          </view>
+        </view>
+
+        <view wx:if="{{renovationCats.length > 0}}" class="group-box box-amber">
+          <view class="group-title text-amber">新家装修支出</view>
+          <view class="cat-wrap">
+            <block wx:for="{{renovationCats}}" wx:key="id">
+              <text
+                class="cat-chip {{categoryId === item.id ? 'cat-active-amber' : ''}}"
+                bindtap="pickCat"
+                data-id="{{item.id}}"
+              >{{item.name}}</text>
+            </block>
+          </view>
+        </view>
+      </block>
+
+      <view wx:else class="cat-wrap">
+        <block wx:for="{{incomeCats}}" wx:key="id">
+          <text
+            class="cat-chip {{categoryId === item.id ? 'cat-active' : ''}}"
+            bindtap="pickCat"
+            data-id="{{item.id}}"
+          >{{item.name}}</text>
+        </block>
+      </view>
+    </view>
+
+    <!-- Member, Date, Note -->
+    <view class="card">
+      <view class="sec-lbl">成员</view>
+      <view class="cat-wrap" style="margin-bottom: 24rpx;">
+        <block wx:for="{{members}}" wx:key="id">
+          <text
+            class="cat-chip {{memberId === item.id ? 'cat-active' : ''}}"
+            bindtap="pickMember"
+            data-id="{{item.id}}"
+          >{{item.name}}</text>
+        </block>
+      </view>
+
+      <view class="sec-lbl">日期</view>
+      <picker mode="date" value="{{occurredOn}}" bindchange="onDateChange">
+        <view class="date-box">{{occurredOn}}</view>
+      </picker>
+
+      <input class="note-input" placeholder="添加备注（选填）" value="{{note}}" bindinput="onInput" data-key="note" />
+
+      <view wx:if="{{type === 'expense'}}" class="row-between" style="margin-top: 20rpx;">
+        <text style="font-size: 24rpx; color: #475569;">标记为「固定刚性支出」</text>
+        <switch checked="{{isFixed}}" bindchange="onFixedChange" color="#0f172a" />
+      </view>
+    </view>
+
+    <view class="btn-row">
+      <button wx:if="{{!editingId}}" class="btn-secondary" style="flex: 1;" bindtap="saveAndMore">
+        保存并再记一笔
+      </button>
+      <button class="btn-primary" style="flex: 1;" loading="{{saving}}" bindtap="saveClose">
+        {{editingId ? '保存修改' : '确认记账'}}
+      </button>
+    </view>
+  </block>
+
+  <!-- OCR SCREENSHOT MODE -->
+  <block wx:else>
+    <view class="card">
+      <view class="ocr-upload" bindtap="chooseScreenshot">
+        <image wx:if="{{ocrPreview}}" src="{{ocrPreview}}" mode="aspectFit" class="ocr-img" />
+        <view wx:else class="ocr-empty">
+          <view style="font-size: 30rpx; font-weight: 600; color: #0f172a;">点击选择微信/支付宝/小票截图</view>
+          <view style="font-size: 22rpx; color: #94a3b8; margin-top: 8rpx;">自动解析商品名称、金额并匹配分类</view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{ocrScanning}}" class="card" style="text-align: center; color: #64748b;">
+      正在识别截图内容，请稍候...
+    </view>
+
+    <view wx:if="{{ocrRows.length > 0}}" class="card">
+      <view class="row-between" style="margin-bottom: 18rpx;">
+        <text style="font-size: 26rpx; font-weight: 700;">识别结果（{{ocrRows.length}} 条）</text>
+        <text style="font-size: 22rpx; color: #2563eb;" bindtap="chooseScreenshot">重新选图</text>
+      </view>
+
+      <block wx:for="{{ocrRows}}" wx:key="localId">
+        <view class="ocr-row">
+          <input class="ocr-note" value="{{item.note}}" placeholder="商品/备注" bindinput="onOcrNote" data-id="{{item.localId}}" />
+          <input class="ocr-amt tabular" type="digit" value="{{item.amountYuan}}" placeholder="金额" bindinput="onOcrAmt" data-id="{{item.localId}}" />
+          <picker mode="selector" range="{{expenseCatNames}}" value="{{item.catIdx}}" bindchange="onOcrCat" data-id="{{item.localId}}">
+            <view class="ocr-cat">{{expenseCatNames[item.catIdx]}}</view>
+          </picker>
+          <text class="ocr-del" bindtap="delOcrRow" data-id="{{item.localId}}">×</text>
+        </view>
+      </block>
+
+      <picker mode="date" value="{{occurredOn}}" bindchange="onDateChange">
+        <view class="date-box" style="margin-top: 16rpx;">入账日期：{{occurredOn}}</view>
+      </picker>
+
+      <button class="btn-primary" style="margin-top: 24rpx; width: 100%;" loading="{{saving}}" bindtap="saveAllOcr">
+        确认自动入账（{{ocrRows.length}} 笔）
+      </button>
+    </view>
+  </block>
+</view>

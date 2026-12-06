@@ -1,0 +1,84 @@
+<view class="container">
+  <!-- Summary Header -->
+  <view class="card">
+    <view class="row-between">
+      <view>
+        <view class="caption">{{monthLabel}} · 固定周期账单</view>
+        <view class="total-amt tabular">预计 {{plannedText}}</view>
+        <view class="sub-info tabular">已入账 {{paidCount}} / {{bills.length}} 项</view>
+      </view>
+      <view class="actions-col">
+        <view wx:if="{{hasUnpaid}}" class="btn-indigo" bindtap="payAll">一键全部入账</view>
+        <view class="btn-secondary" style="margin-top: 12rpx;" bindtap="toggleAdd">
+          {{showAdd ? '收起添加' : '+ 新增固定账单'}}
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Add Recurring Form -->
+  <view wx:if="{{showAdd}}" class="card">
+    <view class="form-title">新增固定账单（房贷 / 车贷 / 车位 / 水电）</view>
+    <input class="f-input" placeholder="名称（如：每月房贷）" value="{{newName}}" bindinput="onInput" data-key="newName" />
+    <view class="f-row">
+      <input class="f-input f-half" type="digit" placeholder="默认金额(元)" value="{{newAmount}}" bindinput="onInput" data-key="newAmount" />
+      <picker class="f-input f-half" mode="selector" range="{{days}}" value="{{dayIdx}}" bindchange="onDayChange">
+        <view>每月 {{days[dayIdx]}} 日扣款</view>
+      </picker>
+    </view>
+    <picker class="f-input" mode="selector" range="{{catNames}}" value="{{catIdx}}" bindchange="onCatChange">
+      <view>分类：{{catNames[catIdx] || '选择分类'}}</view>
+    </picker>
+    <view class="row-between switch-row">
+      <text style="font-size: 24rpx; color: #475569;">每月金额会浮动（如水电燃气）</text>
+      <switch checked="{{isVariable}}" bindchange="onVarChange" color="#0f172a" />
+    </view>
+    <button class="btn-primary" bindtap="createBill">添加到固定账单</button>
+  </view>
+
+  <!-- Bills List -->
+  <view wx:if="{{bills.length === 0}}" class="card empty">
+    暂无固定账单，点击上方「+ 新增固定账单」添加房贷、车贷、车位费或水电燃气。
+  </view>
+
+  <block wx:for="{{bills}}" wx:key="id">
+    <view class="card bill-card {{item.paidTx ? 'bill-paid' : ''}}">
+      <view class="row-between">
+        <view class="row-center">
+          <view class="cat-dot" style="background-color: {{item.category.color}};">{{item.catShort}}</view>
+          <view>
+            <view class="bill-name">{{item.name}}</view>
+            <view class="bill-meta">每月 {{item.dayOfMonth}} 日 · {{item.member.name}}</view>
+          </view>
+        </view>
+        <view class="row-center">
+          <text class="status-pill {{item.paidTx ? 'pill-done' : 'pill-wait'}}">
+            {{item.paidTx ? '已入账' : '待入账'}}
+          </text>
+          <text class="del-btn" bindtap="deleteBill" data-id="{{item.id}}">删除</text>
+        </view>
+      </view>
+
+      <view class="bill-foot row-between">
+        <block wx:if="{{item.paidTx}}">
+          <text class="bill-amt tabular">{{item.paidAmountText}}</text>
+          <text class="text-light tabular" style="font-size: 22rpx;">入账日 {{item.paidTx.occurredOn}}</text>
+        </block>
+        <block wx:else>
+          <view wx:if="{{item.isVariable}}" class="row-center">
+            <text style="margin-right: 6rpx; color: #64748b;">¥</text>
+            <input
+              class="var-input tabular"
+              type="digit"
+              value="{{drafts[item.id]}}"
+              bindinput="onDraftInput"
+              data-id="{{item.id}}"
+            />
+          </view>
+          <text wx:else class="bill-amt tabular">{{item.amountText}}</text>
+          <view class="pay-btn" bindtap="payOne" data-id="{{item.id}}">确认入账</view>
+        </block>
+      </view>
+    </view>
+  </block>
+</view>

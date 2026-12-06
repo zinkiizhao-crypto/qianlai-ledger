@@ -1,0 +1,214 @@
+<view class="container">
+  <!-- Top Family & Month Bar -->
+  <view class="top-bar row-between">
+    <view class="row-center" bindtap="goFamily">
+      <view class="family-badge">{{familyName || '我的家'}}</view>
+      <text class="member-tag">{{memberName}}</text>
+    </view>
+    <view class="month-pill row-center">
+      <view class="month-btn" bindtap="prevMonth">‹</view>
+      <view class="month-label tabular" bindtap="resetMonth">{{monthLabel}}</view>
+      <view class="month-btn" bindtap="nextMonth">›</view>
+    </view>
+  </view>
+
+  <!-- Budget Alerts -->
+  <block wx:for="{{alerts}}" wx:key="label">
+    <view class="alert-card {{item.level === 'exceeded' ? 'alert-danger' : 'alert-warn'}}" bindtap="goBudget">
+      <text class="alert-text">
+        {{item.label}}{{item.level === 'exceeded' ? ' 已超支！' : ' 接近预算上限：'}}已花 {{item.spentText}} / {{item.limitText}}
+      </text>
+      <text class="alert-link">调整</text>
+    </view>
+  </block>
+
+  <!-- Hero Financial Summary Card -->
+  <view class="card">
+    <view class="row-between hero-head">
+      <text class="hero-caption">{{monthLabel}} · 家庭财务概览</text>
+      <text class="pill" bindtap="goBudget">{{totalBudgetText ? '调整预算' : '设置预算'}}</text>
+    </view>
+
+    <view class="hero-main">
+      <view class="hero-label-row">
+        <text class="text-muted" style="font-size: 24rpx;">本月总支出</text>
+        <text wx:if="{{momText}}" class="mom-pill {{momUp ? 'mom-up' : 'mom-down'}}">{{momText}}</text>
+      </view>
+      <view class="hero-amount tabular">{{expenseText}}</view>
+    </view>
+
+    <view class="hero-sub-grid">
+      <view>
+        <view class="sub-label">本月总收入</view>
+        <view class="sub-val text-income tabular">{{incomeText}}</view>
+      </view>
+      <view>
+        <view class="sub-label">本月净结余</view>
+        <view class="sub-val tabular {{balanceNeg ? 'text-expense' : ''}}">{{balanceText}}</view>
+      </view>
+    </view>
+
+    <!-- Budget Progress -->
+    <view wx:if="{{totalBudgetText}}" class="budget-box">
+      <view class="row-between budget-meta tabular">
+        <text>预算 {{totalBudgetText}} · 已用 {{budgetPct}}%</text>
+        <text class="{{isOverBudget ? 'text-expense' : ''}}">{{budgetRemainText}}</text>
+      </view>
+      <view class="progress-track">
+        <view
+          class="progress-fill {{isOverBudget ? 'bg-rose' : budgetPct >= 80 ? 'bg-amber' : 'bg-ink'}}"
+          style="width: {{budgetPct}}%;"
+        ></view>
+      </view>
+    </view>
+
+    <!-- 4-Way Structure -->
+    <view class="struct-box">
+      <view class="struct-bar">
+        <view class="seg-indigo" style="width: {{fixedShare}}%;"></view>
+        <view class="seg-pink" style="width: {{parentingShare}}%;"></view>
+        <view class="seg-amber" style="width: {{renovationShare}}%;"></view>
+        <view class="seg-slate" style="width: {{otherShare}}%;"></view>
+      </view>
+      <view class="struct-list">
+        <view class="struct-row" bindtap="goTab" data-url="/pages/recurring/recurring">
+          <view class="row-center"><view class="dot seg-indigo"></view><text>固定支出</text></view>
+          <text class="tabular struct-amt">{{fixedText}} ({{fixedShare}}%)</text>
+        </view>
+        <view class="struct-row" bindtap="goTab" data-url="/pages/special/special">
+          <view class="row-center"><view class="dot seg-pink"></view><text>育儿支出</text></view>
+          <text class="tabular struct-amt">{{parentingText}} ({{parentingShare}}%)</text>
+        </view>
+        <view class="struct-row" bindtap="goTab" data-url="/pages/special/special">
+          <view class="row-center"><view class="dot seg-amber"></view><text>新家装修</text></view>
+          <text class="tabular struct-amt">{{renovationText}} ({{renovationShare}}%)</text>
+        </view>
+        <view class="struct-row">
+          <view class="row-center"><view class="dot seg-slate"></view><text>日常消费</text></view>
+          <text class="tabular struct-amt">{{otherText}} ({{otherShare}}%)</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 1-Second Quick Entry + Screenshot OCR -->
+  <view class="card quick-card">
+    <view class="quick-row">
+      <input
+        class="quick-input"
+        placeholder="极速记账：38.5 餐饮 牛肉面"
+        value="{{quickText}}"
+        bindinput="onQuickInput"
+        confirm-type="send"
+        bindconfirm="submitQuick"
+      />
+      <view class="quick-btn" bindtap="submitQuick">入账</view>
+      <view class="ocr-btn" bindtap="goAddOcr">截图</view>
+    </view>
+    <view wx:if="{{quickPreview}}" class="quick-preview tabular">
+      识别：{{quickPreview}}
+    </view>
+  </view>
+
+  <!-- Category Breakdown -->
+  <view class="card">
+    <view class="row-between section-head">
+      <text class="section-title">支出分类占比</text>
+      <text class="text-light" style="font-size: 22rpx;">本月 Top 分类</text>
+    </view>
+    <view wx:if="{{topCategories.length === 0}}" class="empty-tip">本月暂无支出数据</view>
+    <block wx:for="{{topCategories}}" wx:key="categoryId">
+      <view class="cat-item">
+        <view class="row-between">
+          <view class="row-center">
+            <view class="dot" style="background-color: {{item.color}};"></view>
+            <text class="cat-name">{{item.name}}</text>
+            <text class="cat-pct tabular">{{item.pct}}%</text>
+          </view>
+          <text class="cat-amt tabular">{{item.amountText}}</text>
+        </view>
+        <view class="progress-track">
+          <view class="progress-fill" style="width: {{item.pct}}%; background-color: {{item.color}};"></view>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- Category Budgets Health -->
+  <view wx:if="{{categoryBudgets.length > 0}}" class="card">
+    <view class="row-between section-head">
+      <text class="section-title">分类预算健康度</text>
+      <text class="link-blue" bindtap="goBudget">管理</text>
+    </view>
+    <block wx:for="{{categoryBudgets}}" wx:key="id">
+      <view class="cat-item">
+        <view class="row-between">
+          <text class="cat-name">{{item.categoryName}}</text>
+          <text class="tabular" style="font-size: 22rpx; color: #64748b;">
+            {{item.spentText}} / {{item.limitText}}
+          </text>
+        </view>
+        <view class="progress-track">
+          <view
+            class="progress-fill {{item.over ? 'bg-rose' : item.warn ? 'bg-amber' : 'bg-ink'}}"
+            style="width: {{item.pct}}%;"
+          ></view>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- Family Members -->
+  <view class="card">
+    <view class="row-between section-head">
+      <text class="section-title">家庭成员收支</text>
+      <text class="link-blue" bindtap="goFamily">邀请码 {{inviteCode}}</text>
+    </view>
+    <block wx:for="{{membersSummary}}" wx:key="memberId">
+      <view class="member-row row-between">
+        <view class="row-center">
+          <view class="avatar" style="background-color: {{item.avatarColor}};">{{item.shortName}}</view>
+          <view>
+            <view class="member-name">{{item.name}}</view>
+            <view class="member-cnt tabular">{{item.count}} 笔记录</view>
+          </view>
+        </view>
+        <view style="text-align: right;">
+          <view class="tabular" style="font-weight: 600; color: #e11d48;">-{{item.expenseText}}</view>
+          <view wx:if="{{item.incomeCents > 0}}" class="tabular text-income" style="font-size: 22rpx;">
+            +{{item.incomeText}}
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- Recent 5 Transactions -->
+  <view class="card">
+    <view class="row-between section-head">
+      <text class="section-title">近期账单</text>
+      <text class="link-blue" bindtap="goTab" data-url="/pages/ledger/ledger">全部明细 ›</text>
+    </view>
+    <view wx:if="{{recentTx.length === 0}}" class="empty-tip">本月暂无账单记录</view>
+    <block wx:for="{{recentTx}}" wx:key="id">
+      <view class="tx-row row-between" bindtap="editTx" data-id="{{item.id}}">
+        <view class="row-center" style="min-width: 0; flex: 1;">
+          <view class="tx-icon" style="background-color: {{item.category.color}};">{{item.catShort}}</view>
+          <view style="min-width: 0; flex: 1;">
+            <view class="row-center">
+              <text class="tx-cat">{{item.category.name}}</text>
+              <text class="tx-member" style="background-color: {{item.member.avatarColor}};">{{item.member.name}}</text>
+            </view>
+            <view class="tx-sub">{{item.occurredOn}}{{item.note ? ' · ' + item.note : ''}}</view>
+          </view>
+        </view>
+        <view class="tx-amt tabular {{item.type === 'income' ? 'text-income' : ''}}">
+          {{item.type === 'expense' ? '-' : '+'}}{{item.amountText}}
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- Floating Quick Add Button -->
+  <view class="fab-add" bindtap="goAdd">+</view>
+</view>

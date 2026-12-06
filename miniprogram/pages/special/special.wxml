@@ -1,0 +1,81 @@
+<view class="container">
+  <!-- Segmented Switcher -->
+  <view class="seg-tabs">
+    <view
+      class="seg-item {{group === 'parenting' ? 'seg-active-pink' : ''}}"
+      bindtap="switchGroup"
+      data-group="parenting"
+    >育儿专账</view>
+    <view
+      class="seg-item {{group === 'renovation' ? 'seg-active-amber' : ''}}"
+      bindtap="switchGroup"
+      data-group="renovation"
+    >新家装修</view>
+  </view>
+
+  <!-- Summary Header -->
+  <view class="card">
+    <view class="row-between">
+      <view>
+        <view class="cap {{group === 'parenting' ? 'text-pink' : 'text-amber'}}">
+          {{monthLabel}} · {{group === 'parenting' ? '育儿专属账本' : '新家装修专栏'}}
+        </view>
+        <view class="big-amt tabular">{{totalText}}</view>
+        <view class="sub-txt tabular">
+          占本月总支出 {{sharePct}}%
+          <text wx:if="{{group === 'renovation'}}"> · 累计投入 {{allTimeText}}</text>
+        </view>
+      </view>
+      <view class="add-pill {{group === 'parenting' ? 'bg-pink' : 'bg-amber'}}" bindtap="quickAddFirst">
+        + 记一笔
+      </view>
+    </view>
+
+    <!-- 8-Category Grid -->
+    <view class="cat-grid">
+      <block wx:for="{{cards}}" wx:key="id">
+        <view class="cat-tile" bindtap="quickAddCat" data-id="{{item.id}}">
+          <view class="row-between">
+            <view class="row-center" style="min-width: 0;">
+              <view class="dot" style="background-color: {{item.color}};"></view>
+              <text class="tile-name">{{item.name}}</text>
+            </view>
+            <text class="tile-plus">+</text>
+          </view>
+          <view class="tile-amt tabular">{{item.spentText}}</view>
+          <view class="tile-bar">
+            <view class="tile-fill" style="width: {{item.pct}}%; background-color: {{item.color}};"></view>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <!-- Filtered Transactions -->
+  <view class="card">
+    <view class="row-between" style="margin-bottom: 16rpx;">
+      <text style="font-size: 28rpx; font-weight: 700;">
+        本月{{group === 'parenting' ? '育儿' : '装修'}}明细
+      </text>
+      <text class="text-light tabular" style="font-size: 22rpx;">{{txList.length}} 笔</text>
+    </view>
+    <view wx:if="{{txList.length === 0}}" class="empty">
+      本月暂无记录，点击上方任意类目卡片即可快速记一笔。
+    </view>
+    <block wx:for="{{txList}}" wx:key="id">
+      <view class="tx-row row-between" bindtap="editTx" data-id="{{item.id}}">
+        <view class="row-center" style="min-width: 0; flex: 1;">
+          <view class="tx-icon" style="background-color: {{item.category.color}};">{{item.catShort}}</view>
+          <view style="min-width: 0; flex: 1;">
+            <view class="row-center">
+              <text class="tx-cat">{{item.category.name}}</text>
+              <text class="tx-member" style="background-color: {{item.member.avatarColor}};">{{item.member.name}}</text>
+            </view>
+            <view class="tx-sub">{{item.occurredOn}}{{item.note ? ' · ' + item.note : ''}}</view>
+          </view>
+        </view>
+        <text class="tx-amt tabular">-{{item.amountText}}</text>
+      </view>
+    </block>
+  </view>
+</view>

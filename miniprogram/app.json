@@ -1,0 +1,46 @@
+{
+  "pages": [
+    "pages/overview/overview",
+    "pages/recurring/recurring",
+    "pages/special/special",
+    "pages/ledger/ledger",
+    "pages/auth/auth",
+    "pages/add/add",
+    "pages/budget/budget",
+    "pages/categories/categories",
+    "pages/family/family"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTitleText": "钱来",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f8fafc"
+  },
+  "tabBar": {
+    "color": "#94a3b8",
+    "selectedColor": "#0f172a",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/overview/overview",
+        "text": "总览"
+      },
+      {
+        "pagePath": "pages/recurring/recurring",
+        "text": "固定账单"
+      },
+      {
+        "pagePath": "pages/special/special",
+        "text": "育儿/装修"
+      },
+      {
+        "pagePath": "pages/ledger/ledger",
+        "text": "明细"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,145 @@
+.seg-tabs {
+  display: flex;
+  background-color: #e2e8f0;
+  padding: 6rpx;
+  border-radius: 22rpx;
+  margin-bottom: 24rpx;
+}
+
+.seg-item {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #475569;
+  border-radius: 18rpx;
+}
+
+.seg-active-pink {
+  background-color: #ffffff;
+  color: #db2777;
+  font-weight: 700;
+}
+
+.seg-active-amber {
+  background-color: #ffffff;
+  color: #d97706;
+  font-weight: 700;
+}
+
+.cap { font-size: 22rpx; font-weight: 600; }
+.text-pink { color: #db2777; }
+.text-amber { color: #d97706; }
+
+.big-amt {
+  font-size: 46rpx;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 6rpx;
+}
+
+.sub-txt {
+  font-size: 22rpx;
+  color: #64748b;
+  margin-top: 4rpx;
+}
+
+.add-pill {
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 16rpx 26rpx;
+  border-radius: 18rpx;
+}
+
+.bg-pink { background-color: #db2777; }
+.bg-amber { background-color: #d97706; }
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16rpx;
+  margin-top: 26rpx;
+}
+
+.cat-tile {
+  background-color: #f8fafc;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 20rpx;
+  padding: 20rpx;
+}
+
+.dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 999rpx;
+  margin-right: 10rpx;
+  flex-shrink: 0;
+}
+
+.tile-name {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-plus {
+  font-size: 28rpx;
+  color: #94a3b8;
+}
+
+.tile-amt {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 12rpx;
+}
+
+.tile-bar {
+  height: 6rpx;
+  background-color: #e2e8f0;
+  border-radius: 999rpx;
+  margin-top: 10rpx;
+  overflow: hidden;
+}
+
+.tile-fill {
+  height: 100%;
+  border-radius: 999rpx;
+}
+
+.empty {
+  text-align: center;
+  padding: 40rpx 0;
+  color: #94a3b8;
+  font-size: 24rpx;
+}
+
+.tx-row {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+.tx-row:last-child { border-bottom: none; }
+
+.tx-icon {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 16rpx;
+  color: #ffffff;
+  font-size: 22rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.tx-cat { font-size: 26rpx; font-weight: 600; margin-right: 10rpx; }
+.tx-member { font-size: 18rpx; color: #fff; padding: 2rpx 10rpx; border-radius: 8rpx; }
+.tx-sub { font-size: 22rpx; color: #94a3b8; margin-top: 4rpx; }
+.tx-amt { font-size: 28rpx; font-weight: 700; }

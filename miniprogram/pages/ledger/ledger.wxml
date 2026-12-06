@@ -1,0 +1,98 @@
+<view class="container">
+  <!-- Filter Card -->
+  <view class="card">
+    <view class="row-between" style="margin-bottom: 18rpx;">
+      <view class="row-center">
+        <text style="font-size: 30rpx; font-weight: 700;">{{monthLabel}} 明细</text>
+        <text class="cnt-pill tabular">{{totalTx}} 笔</text>
+      </view>
+      <text class="link-blue" bindtap="goCategories">分类管理</text>
+    </view>
+
+    <input
+      class="search-input"
+      placeholder="搜索备注 / 分类 / 成员..."
+      value="{{searchQ}}"
+      bindinput="onSearchInput"
+      confirm-type="search"
+      bindconfirm="loadTx"
+    />
+
+    <!-- Type Pills -->
+    <view class="pill-row">
+      <text
+        class="pill {{filterType === '' ? 'pill-active' : ''}}"
+        bindtap="setType"
+        data-val=""
+      >全部</text>
+      <text
+        class="pill {{filterType === 'expense' ? 'pill-active' : ''}}"
+        bindtap="setType"
+        data-val="expense"
+      >支出</text>
+      <text
+        class="pill {{filterType === 'income' ? 'pill-active' : ''}}"
+        bindtap="setType"
+        data-val="income"
+      >收入</text>
+    </view>
+
+    <!-- Member Pills -->
+    <view class="pill-row" style="margin-top: 12rpx;">
+      <text
+        class="pill {{filterMember === '' ? 'pill-active' : ''}}"
+        bindtap="setMember"
+        data-val=""
+      >全员</text>
+      <block wx:for="{{members}}" wx:key="id">
+        <text
+          class="pill {{filterMember === item.id ? 'pill-active' : ''}}"
+          bindtap="setMember"
+          data-val="{{item.id}}"
+        >{{item.name}}</text>
+      </block>
+    </view>
+  </view>
+
+  <!-- Day Grouped List -->
+  <view wx:if="{{groups.length === 0}}" class="card empty">
+    当前条件下暂无账单记录，点击右下角 + 记一笔吧。
+  </view>
+
+  <block wx:for="{{groups}}" wx:key="date">
+    <view class="card group-card">
+      <view class="group-head row-between">
+        <text>{{item.date}}</text>
+        <view class="row-center tabular" style="gap: 16rpx;">
+          <text wx:if="{{item.expenseCents > 0}}">支 {{item.expenseText}}</text>
+          <text wx:if="{{item.incomeCents > 0}}" class="text-income">收 {{item.incomeText}}</text>
+        </view>
+      </view>
+
+      <block wx:for="{{item.items}}" wx:for-item="tx" wx:key="id">
+        <view class="tx-row row-between">
+          <view class="row-center" style="min-width: 0; flex: 1;" bindtap="editTx" data-tx="{{tx}}">
+            <view class="tx-icon" style="background-color: {{tx.category.color}};">{{tx.catShort}}</view>
+            <view style="min-width: 0; flex: 1;">
+              <view class="row-center">
+                <text class="tx-cat">{{tx.category.name}}</text>
+                <text wx:if="{{tx.isFixed}}" class="fixed-tag">固定</text>
+                <text class="tx-member" style="background-color: {{tx.member.avatarColor}};">{{tx.member.name}}</text>
+              </view>
+              <view wx:if="{{tx.note}}" class="tx-sub">{{tx.note}}</view>
+            </view>
+          </view>
+
+          <view class="row-center" style="flex-shrink: 0;">
+            <text class="tx-amt tabular {{tx.type === 'income' ? 'text-income' : ''}}">
+              {{tx.type === 'expense' ? '-' : '+'}}{{tx.amountText}}
+            </text>
+            <text class="del-txt" bindtap="deleteTx" data-id="{{tx.id}}">删除</text>
+          </view>
+        </view>
+      </block>
+    </view>
+  </block>
+
+  <view class="fab-add" bindtap="goAdd">+</view>
+</view>

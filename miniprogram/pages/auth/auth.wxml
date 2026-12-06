@@ -1,0 +1,92 @@
+<view class="auth-wrap">
+  <view class="brand-row">
+    <view class="brand-logo">¥</view>
+    <view>
+      <view class="brand-title">钱来</view>
+      <view class="brand-sub">QianLai · 家庭共享账本</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="tabs">
+      <view
+        class="tab-item {{mode === 'login' ? 'tab-active' : ''}}"
+        bindtap="switchMode"
+        data-mode="login"
+      >账号登录</view>
+      <view
+        class="tab-item {{mode === 'register' ? 'tab-active' : ''}}"
+        bindtap="switchMode"
+        data-mode="register"
+      >注册账号</view>
+      <view
+        class="tab-item {{mode === 'join' ? 'tab-active' : ''}}"
+        bindtap="switchMode"
+        data-mode="join"
+      >邀请码加入</view>
+    </view>
+
+    <view wx:if="{{mode === 'join'}}" class="field">
+      <view class="label">家庭邀请码</view>
+      <input
+        class="input mono"
+        placeholder="请输入 6 位家庭邀请码"
+        value="{{inviteCode}}"
+        bindinput="onInput"
+        data-key="inviteCode"
+      />
+    </view>
+
+    <view class="field">
+      <view class="label">账号</view>
+      <input
+        class="input"
+        placeholder="请输入账号（如手机号或用户名）"
+        value="{{account}}"
+        bindinput="onInput"
+        data-key="account"
+      />
+    </view>
+
+    <block wx:if="{{mode !== 'login'}}">
+      <view class="field">
+        <view class="label">成员昵称（选填）</view>
+        <input
+          class="input"
+          placeholder="默认同账号（如：爸爸 / 妈妈）"
+          value="{{memberName}}"
+          bindinput="onInput"
+          data-key="memberName"
+        />
+      </view>
+      <view wx:if="{{mode === 'register'}}" class="field">
+        <view class="label">家庭名称（选填）</view>
+        <input
+          class="input"
+          placeholder="默认「我的家」"
+          value="{{familyName}}"
+          bindinput="onInput"
+          data-key="familyName"
+        />
+      </view>
+    </block>
+
+    <view class="field">
+      <view class="label">密码（4位以上，内置万能密码 0000）</view>
+      <input
+        class="input"
+        password
+        placeholder="请输入密码"
+        value="{{pin}}"
+        bindinput="onInput"
+        data-key="pin"
+      />
+    </view>
+
+    <view wx:if="{{error}}" class="error-box">{{error}}</view>
+
+    <button class="btn-primary submit-btn" loading="{{loading}}" bindtap="handleSubmit">
+      {{mode === 'login' ? '登录' : mode === 'register' ? '注册并进入账本' : '加入家庭账本'}}
+    </button>
+  </view>
+</view>
