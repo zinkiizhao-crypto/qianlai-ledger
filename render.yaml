@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: qianlai-ledger
+    runtime: docker
+    plan: free
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: LEDGER_SECRET
+        generateValue: true
+    healthCheckPath: /api/health
