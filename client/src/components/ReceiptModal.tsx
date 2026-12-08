@@ -64,6 +64,37 @@ export function ReceiptModal({
     setRows([]);
   }, [open, currentMemberId]);
 
+  const resizeImageToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('读取图片失败'));
+      reader.onload = () => {
+        const rawUrl = String(reader.result || '');
+        const img = new Image();
+        img.onerror = () => resolve(rawUrl);
+        img.onload = () => {
+          const maxW = 1080;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(rawUrl);
+            return;
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.88));
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
   const processFile = useCallback(async (file: File) => {
     if (!file.type.startsWith('image/')) {
       setError('请选择图片文件（PNG / JPG / WEBP）');
@@ -74,34 +105,30 @@ export function ReceiptModal({
     setRows([]);
     setRawText('');
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = String(reader.result || '');
+    try {
+      const dataUrl = await resizeImageToDataUrl(file);
       setPreviewUrl(dataUrl);
-      try {
-        const res = await api.parseReceipt(dataUrl);
-        setRawText(res.rawText || '');
-        if (res.date) setOccurredOn(res.date);
-        if (res.items.length > 0) {
-          setRows(
-            res.items.map((item, idx) => ({
-              localId: `${Date.now()}-${idx}`,
-              note: item.note,
-              amountYuan: (item.amountCents / 100).toFixed(2),
-              type: item.type,
-              categoryId: item.categoryId || expenseCats[0]?.id || '',
-            }))
-          );
-        } else {
-          setError('未识别到明确金额，你可以手动添加一条或换一张更清晰的截图');
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : '识别失败');
-      } finally {
-        setScanning(false);
+      const res = await api.parseReceipt(dataUrl);
+      setRawText(res.rawText || '');
+      if (res.date) setOccurredOn(res.date);
+      if (res.items.length > 0) {
+        setRows(
+          res.items.map((item, idx) => ({
+            localId: `${Date.now()}-${idx}`,
+            note: item.note,
+            amountYuan: (item.amountCents / 100).toFixed(2),
+            type: item.type,
+            categoryId: item.categoryId || expenseCats[0]?.id || '',
+          }))
+        );
+      } else {
+        setError('未识别到明确金额，你可以手动点「+ 补一条」或换一张更清晰的截图');
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '识别失败');
+    } finally {
+      setScanning(false);
+    }
   }, [expenseCats]);
 
   // Support Ctrl+V / Cmd+V paste image directly while modal is open

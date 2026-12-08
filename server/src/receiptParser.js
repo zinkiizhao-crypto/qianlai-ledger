@@ -28,20 +28,20 @@ const CATEGORY_KEYWORDS = [
     keywords: ['绘本', '早教', '玩具', '积木', '爬行垫', '黑白卡', '故事机'],
   },
   {
+    names: ['全屋定制'],
+    keywords: ['全屋定制', '橱柜', '衣柜', '翻新门板', '柜门', '榻榻米', '酒柜', '玄关柜', '生态板', '颗粒板', '欧松板'],
+  },
+  {
+    names: ['卫浴五金'],
+    keywords: ['五金', '不锈钢', '马桶', '智能马桶', '花洒', '浴室柜', '龙头', '地漏', '角阀', '铰链', '合页', '拉手', '开关', '插座', '公牛', '九牧', '箭牌', 'toto'],
+  },
+  {
     names: ['主材建材'],
-    keywords: ['瓷砖', '地砖', '木地板', '乳胶漆', '立邦', '多乐士', '门窗', '封窗', '石膏线', '美缝'],
+    keywords: ['瓷砖', '地砖', '木地板', '乳胶漆', '立邦', '多乐士', '门窗', '封窗', '石膏线', '美缝', '板材', '实木'],
   },
   {
     names: ['硬装施工'],
     keywords: ['水电', '瓦工', '木工', '油漆', '拆改', '半包', '全包', '装修款', '工长', '腻子'],
-  },
-  {
-    names: ['全屋定制'],
-    keywords: ['全屋定制', '橱柜', '衣柜', '索菲亚', '欧派', '榻榻米', '酒柜', '玄关柜'],
-  },
-  {
-    names: ['卫浴五金'],
-    keywords: ['马桶', '智能马桶', '花洒', '浴室柜', '龙头', '地漏', '角阀', '开关', '插座', '公牛', '九牧', '箭牌', 'toto'],
   },
   {
     names: ['家具软装'],
@@ -57,7 +57,7 @@ const CATEGORY_KEYWORDS = [
   },
   {
     names: ['新家装修'],
-    keywords: ['装修', '建材', '五金', '家居'],
+    keywords: ['装修', '定制', '建材', '家居'],
   },
   {
     names: ['餐饮美食'],
@@ -96,11 +96,8 @@ const CATEGORY_KEYWORDS = [
 ];
 
 const SUMMARY_LINE_RE = /^(合计|总计|实付|实付款|应付|应付款|总金额|小计|优惠|折扣|找零|满减|配送费合计|付款金额|交易金额|支付成功|当前状态)/;
-const IGNORE_TITLE_RE = /^(微信支付|支付宝|订单详情|账单详情|支付成功|交易成功|欢迎光临|谢谢惠顾|收银台|门店|单号|流水号|时间|日期|方式)/;
+const IGNORE_TITLE_RE = /^(微信支付|支付宝|我的订单|订单详情|账单详情|支付成功|交易成功|已签收|待付款|待发货|待收货|评价|全部|更多|申请退款|查看物流|确认收货|欢迎光临|谢谢惠顾|收银台|门店|单号|流水号|时间|日期|方式|免运费)/;
 
-/**
- * Group OCR observations into horizontal lines.
- */
 function groupIntoLines(observations) {
   const lines = [];
   for (const obs of observations) {
@@ -130,7 +127,6 @@ function matchCategory(text, categories, type = 'expense') {
     }
   }
 
-  // Direct category name substring match
   const direct = pool.find(
     (c) => lower.includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(lower)
   );
@@ -163,46 +159,61 @@ function parseAmountCents(str) {
   return Math.round(val * 100);
 }
 
+function isUsefulTitle(line) {
+  if (!line || line.length < 3) return false;
+  if (IGNORE_TITLE_RE.test(line)) return false;
+  if (/^[¥￥\-+]?\d+(\.\d{1,2})?$/.test(line)) return false;
+  if (/^\d{4}[-/.]/.test(line)) return false;
+  if (/^(7天无理由|假一赔|极速退款|晚发赔|退换货|官方立减|官方补贴)/.test(line)) return false;
+  if (/^(已签收|运输中|派送中|快递)/.test(line)) return false;
+  return true;
+}
+
 /**
- * Parse OCR observations from a payment or shopping receipt screenshot into structured transactions.
+ * Parse OCR observations from payment, shopping receipt, or multi-order list screenshots.
  */
 export function parseReceiptObservations(observations, categories) {
   const lines = groupIntoLines(observations);
   const date = extractDate(lines);
   const fullText = lines.join('\n');
 
+  const multiOrderItems = [];
   const itemized = [];
-  let summaryAmountCents = null;
+  let currentOrderTitle = '';
   let merchantOrTitle = '';
 
-  // Find candidate merchant/title from top non-noise lines
-  for (const line of lines.slice(0, 8)) {
-    if (
-      !IGNORE_TITLE_RE.test(line) &&
-      !/^[¥￥\-+]?\d+(\.\d{1,2})?$/.test(line) &&
-      !/^\d{4}[-/.]/.test(line) &&
-      line.length >= 2 &&
-      line.length <= 40
-    ) {
+  for (const line of lines.slice(0, 10)) {
+    if (isUsefulTitle(line) && line.length <= 40) {
       merchantOrTitle = line;
       break;
     }
   }
 
   for (const line of lines) {
-    // Check if it's a summary/payment total line (e.g. "实付款 ¥128.50" or "-¥42.50")
+    // 1. Detect payment / order total lines (e.g., "实付 ¥160", "实付 ¥70.56 (免运费)", "合计 597.90")
     const summaryMatch = line.match(
-      /(?:实付(?:款)?|合计|总计|应付(?:款)?|付款金额|交易金额|总金额)\s*[:：]?\s*[¥￥\-]?\s*(\d[\d,]*\.\d{1,2}|\d[\d,]*)/
+      /(?:实付(?:款)?|合计|总计|应付(?:款)?|付款金额|交易金额|总金额)\s*[:：]?\s*[¥￥\-]?\s*(\d[\d,]*(?:\.\d{1,2})?)/
     );
     if (summaryMatch) {
       const cents = parseAmountCents(summaryMatch[1]);
-      if (cents) summaryAmountCents = cents;
+      if (cents) {
+        const title = currentOrderTitle || merchantOrTitle || '订单消费';
+        const cat = matchCategory(`${title} ${line}`, categories, 'expense');
+        multiOrderItems.push({
+          note: title.slice(0, 80),
+          amountCents: cents,
+          type: 'expense',
+          categoryId: cat?.id || '',
+          categoryName: cat?.name || '',
+        });
+        currentOrderTitle = '';
+      }
       continue;
     }
 
     if (SUMMARY_LINE_RE.test(line)) continue;
 
-    // Look for itemized line: "<item name> ... <price>" (price at end of line)
+    // 2. Detect itemized receipt line: "<item name> ... <price>"
     const itemMatch = line.match(/^(.+?)\s+[¥￥\-]?\s*(\d{1,6}(?:\.\d{1,2}))$/);
     if (itemMatch) {
       const name = itemMatch[1].replace(/[×x*]\s*\d+$/i, '').trim();
@@ -215,47 +226,61 @@ export function parseReceiptObservations(observations, categories) {
       ) {
         const cat = matchCategory(`${merchantOrTitle} ${name}`, categories, 'expense');
         itemized.push({
-          note: name.slice(0, 100),
+          note: name.slice(0, 80),
           amountCents: cents,
           type: 'expense',
           categoryId: cat?.id || '',
           categoryName: cat?.name || '',
         });
+        continue;
       }
+    }
+
+    // 3. Track candidate product/order title for multi-order lists
+    if (isUsefulTitle(line) && !currentOrderTitle) {
+      currentOrderTitle = line.replace(/[>›]+$/, '').trim();
+    } else if (isUsefulTitle(line) && currentOrderTitle.length < 10 && line.length > currentOrderTitle.length) {
+      // Prefer longer product title over short shop name
+      currentOrderTitle = `${currentOrderTitle} · ${line}`.slice(0, 80);
     }
   }
 
-  // If we found multiple itemized products (>= 2), return them!
+  // If multiple orders were detected (e.g., Taobao "我的订单" with 2+ "实付" lines)
+  if (multiOrderItems.length >= 2) {
+    return { rawText: fullText, date, items: multiOrderItems };
+  }
+
+  // If itemized receipt (2+ product lines)
   if (itemized.length >= 2) {
-    return {
-      rawText: fullText,
-      date,
-      items: itemized,
-    };
+    return { rawText: fullText, date, items: itemized };
   }
 
-  // Otherwise treat as a single order / WeChat / Alipay payment screenshot
-  let singleCents = summaryAmountCents || (itemized[0]?.amountCents ?? null);
-  if (!singleCents) {
-    // Look for standalone prominent amount like "-42.50" or "¥128.00"
-    for (const line of lines) {
-      const m = line.match(/^[¥￥\-+]\s*(\d[\d,]*\.\d{1,2}|\d[\d,]*)$/);
-      if (m) {
-        const c = parseAmountCents(m[1]);
-        if (c) {
-          singleCents = c;
-          break;
-        }
+  // Single order / payment screenshot
+  if (multiOrderItems.length === 1) {
+    return { rawText: fullText, date, items: multiOrderItems };
+  }
+  if (itemized.length === 1) {
+    return { rawText: fullText, date, items: itemized };
+  }
+
+  // Fallback: look for standalone prominent amount
+  let singleCents = null;
+  for (const line of lines) {
+    const m = line.match(/^[¥￥\-+]\s*(\d[\d,]*(?:\.\d{1,2})?)$/);
+    if (m) {
+      const c = parseAmountCents(m[1]);
+      if (c) {
+        singleCents = c;
+        break;
       }
     }
   }
   if (!singleCents) {
-    // Fallback: any decimal amount in the text
-    const m = fullText.match(/[¥￥\-]?\s*(\d{1,6}\.\d{2})/);
+    const m = fullText.match(/[¥￥\-]\s*(\d{1,6}(?:\.\d{1,2})?)/);
     if (m) singleCents = parseAmountCents(m[1]);
   }
 
-  const note = itemized[0]?.note || merchantOrTitle || '截图识别消费';
+  const note = merchantOrTitle || '截图识别消费';
   const cat = matchCategory(`${fullText} ${note}`, categories, 'expense');
 
   return {
@@ -264,7 +289,7 @@ export function parseReceiptObservations(observations, categories) {
     items: singleCents
       ? [
           {
-            note: note.slice(0, 100),
+            note: note.slice(0, 80),
             amountCents: singleCents,
             type: 'expense',
             categoryId: cat?.id || '',

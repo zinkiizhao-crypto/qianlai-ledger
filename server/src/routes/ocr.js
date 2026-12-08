@@ -23,11 +23,15 @@ async function runOcr(imagePath) {
     return JSON.parse(stdout || '[]');
   }
 
-  // Linux / Cloud fallback using tesseract-ocr (chi_sim + eng)
+  // Linux / Cloud tesseract-ocr with OMP_THREAD_LIMIT=1 to stay well within 512MB RAM
   const { stdout } = await execFileAsync(
     'tesseract',
-    [imagePath, 'stdout', '-l', 'chi_sim+eng'],
-    { timeout: 20000 }
+    [imagePath, 'stdout', '-l', 'chi_sim+eng', '--psm', '6'],
+    {
+      timeout: 45000,
+      maxBuffer: 4 * 1024 * 1024,
+      env: { ...process.env, OMP_THREAD_LIMIT: '1' },
+    }
   );
   const lines = String(stdout || '')
     .split(/\r?\n/)
@@ -82,7 +86,9 @@ router.post('/parse', async (req, res) => {
     res.json(parsed);
   } catch (err) {
     console.error('OCR error:', err);
-    res.status(500).json({ error: '截图识别失败，请确认图片清晰后重试' });
+    res.status(500).json({
+      error: `截图识别失败（${err.code || err.message || '请确认图片清晰后重试'}）`,
+    });
   } finally {
     fs.rmSync(tmpPath, { force: true });
   }
